@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="animate-fade-in">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card-modern text-center">
+                <div class="card-body p-4 p-md-5">
+                    <!-- Ícone de acesso negado -->
+                    <div class="mb-4">
+                        <div class="bg-danger bg-opacity-10 rounded-circle p-4 d-inline-block">
+                            <i class="fas fa-ban fa-4x text-danger"></i>
+                        </div>
+                    </div>
+                    
+                    <!-- Título do erro -->
+                    <h3 class="fw-bold text-danger mb-3">Acesso Negado</h3>
+                    
+                    <!-- Código do erro -->
+                    <div class="mb-3">
+                        <span class="badge bg-danger px-3 py-2">Erro 403</span>
+                    </div>
+                    
+                    <!-- Mensagem de erro -->
+                    <div class="alert alert-danger border-0 bg-light rounded-3 p-3 mb-4">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        {{ mensagem or "Você não tem permissão para acessar esta página." }}
+                    </div>
+                    
+                    <!-- Possíveis causas -->
+                    <div class="bg-light rounded-3 p-3 mb-4 text-start">
+                        <h6 class="fw-bold mb-2"><i class="fas fa-question-circle text-primary"></i> Possíveis causas:</h6>
+                        <ul class="small mb-0">
+                            <li>Você não está autenticado no sistema</li>
+                            <li>Sua sessão expirou</li>
+                            <li>Você não possui permissão de administrador</li>
+                            <li>Você está tentando acessar uma área restrita</li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Botões de ação -->
+                    <div class="d-grid gap-2">
+                        {% if not request.cookies.get("session_token") %}
+                        <a href="/auth/login" class="btn btn-primary btn-modern">
+                            <i class="fas fa-sign-in-alt"></i> Fazer Login
+                        </a>
+                        {% else %}
+                        <a href="/api/dashboard/" class="btn btn-primary btn-modern">
+                            <i class="fas fa-chart-line"></i> Ir para o Dashboard
+                        </a>
+                        {% endif %}
+                        <button onclick="window.history.back()" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left"></i> Voltar para Página Anterior
+                        </button>
+                        <a href="/" class="btn btn-outline-secondary">
+                            <i class="fas fa-home"></i> Ir para a Página Inicial
+                        </a>
+                    </div>
+                    
+                    <!-- Ajuda -->
+                    <div class="mt-4 pt-3 border-top">
+                        <p class="text-muted small mb-0">
+                            <i class="fas fa-shield-alt"></i> Se você acredita que isso é um erro, entre em contato com o administrador do sistema.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-opacity-10 {
+        opacity: 0.1;
+    }
+    .bg-danger.bg-opacity-10 {
+        background-color: rgba(220, 53, 69, 0.1) !important;
+    }
+    .alert ul {
+        margin-bottom: 0;
+        padding-left: 1.2rem;
+    }
+    .alert li {
+        margin-bottom: 0.25rem;
+    }
+</style>
+{% endblock %}

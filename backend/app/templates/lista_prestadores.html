@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="animate-fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fas fa-users text-primary"></i> Prestadores de Serviço</h2>
+            <p class="text-muted">Gerencie os prestadores cadastrados no sistema</p>
+        </div>
+        <div>
+            <button class="btn btn-outline-secondary btn-modern" onclick="window.print()">
+                <i class="fas fa-print"></i> Imprimir
+            </button>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card-modern mb-4">
+        <div class="card-header-modern">
+            <h6 class="mb-0"><i class="fas fa-filter"></i> Filtros</h6>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-12 col-sm-6 col-md-4">
+                    <label class="form-label small fw-bold">Buscar</label>
+                    <input type="text" id="filtroBusca" class="form-control-mobile" 
+                           placeholder="Nome, CPF ou telefone...">
+                </div>
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label small fw-bold">Com contratos?</label>
+                    <select id="filtroContratos" class="form-control-mobile">
+                        <option value="todos">Todos</option>
+                        <option value="sim">Sim (tem contratos)</option>
+                        <option value="nao">Não (sem contratos)</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-2">
+                    <label class="form-label small fw-bold">&nbsp;</label>
+                    <button class="btn btn-primary w-100" onclick="carregarPrestadores()">
+                        <i class="fas fa-search"></i> Buscar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lista de Prestadores -->
+    <div class="card-modern">
+        <div class="card-header-modern">
+            <h6 class="mb-0"><i class="fas fa-list"></i> Prestadores Cadastrados</h6>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table-modern" id="tabelaPrestadores">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nome</th>
+                            <th>CPF</th>
+                            <th>Telefone</th>
+                            <th>Cidade</th>
+                            <th>Contratos</th>
+                            <th>Ativos</th>
+                            <th>Data Cadastro</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelaBody">
+                        <tr>
+                            <td colspan="9" class="text-center py-4">
+                                <div class="loading-spinner mx-auto mb-2"></div>
+                                Carregando prestadores...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Detalhes do Prestador -->
+<div class="modal fade" id="modalDetalhes" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content rounded-4">
+            <div class="modal-header bg-primary text-white border-0">
+                <h5 class="modal-title"><i class="fas fa-user"></i> Detalhes do Prestador</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalDetalhesBody">
+                Carregando...
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Confirmação de Exclusão -->
+<div class="modal fade" id="modalExcluir" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4">
+            <div class="modal-header bg-danger text-white border-0">
+                <h5 class="modal-title"><i class="fas fa-exclamation-triangle"></i> Confirmar Exclusão</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalExcluirBody">
+                Tem certeza que deseja excluir este prestador?
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="btnConfirmarExcluir">Excluir</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let prestadorParaExcluir = null;
+
+async function carregarPrestadores() {
+    const busca = document.getElementById('filtroBusca').value;
+    const filtroContratos = document.getElementById('filtroContratos').value;
+    
+    let url = '/api/admin/pessoas?limit=200';
+    if (busca) url += `&busca=${encodeURIComponent(busca)}`;
+    if (filtroContratos === 'sim') url += '&tem_contratos=true';
+    if (filtroContratos === 'nao') url += '&tem_contratos=false';
+    
+    try {
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        const tbody = document.getElementById('tabelaBody');
+        
+        if (!data.prestadores || data.prestadores.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">Nenhum prestador encontrado</td></tr>';
+            return;
+        }
+        
+        tbody.innerHTML = '';
+        data.prestadores.forEach(p => {
+            const podeExcluir = p.pode_excluir;
+            const statusIcon = podeExcluir ? 
+                '<span class="badge bg-success">Pode excluir</span>' : 
+                '<span class="badge bg-warning">Tem contratos</span>';
+            
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${p.id}</td>
+                <td><strong>${p.nome}</strong></td>
+                <td>${p.cpf || '-'}</td>
+                <td>${p.telefone || '-'}</td>
+                <td>${p.cidade || '-'}</td>
+                <td class="text-center">${p.total_contratos}</td>
+                <td class="text-center">${p.contratos_ativos}</td>
+                <td>${p.created_at || '-'}</td>
+                <td>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-sm btn-info" onclick="verDetalhes(${p.id})" title="Ver detalhes">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        ${podeExcluir ? `
+                        <button class="btn btn-sm btn-danger" onclick="confirmarExclusao(${p.id}, '${p.nome.replace(/'/g, "\\'")}')" title="Excluir">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                        ` : `
+                        <button class="btn btn-sm btn-secondary" disabled title="Não pode excluir - possui contratos">
+                            <i class="fas fa-lock"></i>
+                        </button>
+                        `}
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    } catch (error) {
+        console.error('Erro:', error);
+        document.getElementById('tabelaBody').innerHTML = '<tr><td colspan="9" class="text-center text-danger py-4">Erro ao carregar prestadores</td></tr>';
+    }
+}
+
+async function verDetalhes(pessoaId) {
+    const modal = new bootstrap.Modal(document.getElementById('modalDetalhes'));
+    document.getElementById('modalDetalhesBody').innerHTML = '<div class="text-center py-4"><div class="loading-spinner mx-auto"></div><p>Carregando...</p></div>';
+    modal.show();
+    
+    try {
+        const response = await fetch(`/api/admin/pessoas/${pessoaId}/contratos`);
+        const data = await response.json();
+        
+        let html = `
+            <div class="bg-light p-3 rounded-3 mb-3">
+                <h6><i class="fas fa-user-circle text-primary"></i> ${data.prestador.nome}</h6>
+                <p class="mb-0"><strong>CPF:</strong> ${data.prestador.cpf}<br>
+                <strong>Telefone:</strong> ${data.prestador.telefone || '-'}</p>
+            </div>
+            <h6 class="mb-2">Contratos associados (${data.total_contratos})</h6>
+        `;
+        
+        if (data.contratos.length === 0) {
+            html += '<div class="alert alert-info">Este prestador não possui contratos associados. Pode ser excluído com segurança.</div>';
+        } else {
+            html += `
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr><th>ID</th><th>Candidato</th><th>Cargo</th><th>Valor</th><th>Status</th><th>Data</th></tr>
+                        </thead>
+                        <tbody>
+            `;
+            data.contratos.forEach(c => {
+                html += `<tr>
+                    <td>${c.id}</td>
+                    <td>${c.candidato}</td>
+                    <td>${c.candidato_cargo}</td>
+                    <td>R$ ${c.valor.toFixed(2)}</td>
+                    <td><span class="badge ${c.status === 'ativo' ? 'bg-success' : 'bg-danger'}">${c.status.toUpperCase()}</span></td>
+                    <td>${c.data_inicio}</td>
+                </tr>`;
+            });
+            html += `</tbody></table></div>`;
+        }
+        
+        document.getElementById('modalDetalhesBody').innerHTML = html;
+    } catch (error) {
+        document.getElementById('modalDetalhesBody').innerHTML = '<div class="alert alert-danger">Erro ao carregar detalhes</div>';
+    }
+}
+
+function confirmarExclusao(pessoaId, nome) {
+    prestadorParaExcluir = pessoaId;
+    document.getElementById('modalExcluirBody').innerHTML = `
+        <div class="text-center">
+            <i class="fas fa-exclamation-triangle fa-3x text-danger mb-3"></i>
+            <p><strong>Tem certeza que deseja excluir o prestador?</strong></p>
+            <p class="text-danger">Esta ação não pode ser desfeita!</p>
+            <div class="alert alert-warning">
+                <strong>${nome}</strong><br>
+                Todos os dados deste prestador serão removidos do sistema.
+            </div>
+        </div>
+    `;
+    const modal = new bootstrap.Modal(document.getElementById('modalExcluir'));
+    modal.show();
+}
+
+document.getElementById('btnConfirmarExcluir').onclick = async function() {
+    if (!prestadorParaExcluir) return;
+    
+    const btn = this;
+    btn.innerHTML = '<span class="loading-spinner"></span> Excluindo...';
+    btn.disabled = true;
+    
+    try {
+        const response = await fetch(`/api/admin/pessoas/${prestadorParaExcluir}?force=true`, {
+            method: 'DELETE'
+        });
+        const data = await response.json();
+        
+        if (response.ok) {
+            alert(`✅ ${data.message}`);
+            bootstrap.Modal.getInstance(document.getElementById('modalExcluir')).hide();
+            carregarPrestadores();
+        } else {
+            alert(`❌ Erro: ${data.detail || data.error || 'Não foi possível excluir'}`);
+        }
+    } catch (error) {
+        alert('❌ Erro de conexão: ' + error.message);
+    } finally {
+        btn.innerHTML = 'Excluir';
+        btn.disabled = false;
+        prestadorParaExcluir = null;
+    }
+};
+
+// Carregar ao iniciar
+carregarPrestadores();
+
+// Buscar ao digitar (debounce)
+let timeout;
+document.getElementById('filtroBusca').addEventListener('keyup', function() {
+    clearTimeout(timeout);
+    timeout = setTimeout(carregarPrestadores, 500);
+});
+document.getElementById('filtroContratos').addEventListener('change', carregarPrestadores);
+</script>
+
+<style>
+    .table-modern td {
+        vertical-align: middle;
+    }
+    .loading-spinner {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 2px solid rgba(0,0,0,0.1);
+        border-radius: 50%;
+        border-top-color: #4361ee;
+        animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+</style>
+{% endblock %}

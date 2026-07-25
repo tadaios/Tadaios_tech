@@ -1,0 +1,457 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="animate-fade-in">
+    <div class="card-modern">
+        <div class="card-header-modern">
+            <div class="d-flex align-items-center gap-2">
+                <i class="fas fa-dollar-sign fa-2x"></i>
+                <div>
+                    <h5 class="mb-0">Configurar Serviços</h5>
+                    <small>{{ candidato.nome_urna }} ({{ candidato.cargo }} - {{ candidato.partido }})</small>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-4">
+            <div class="alert alert-info rounded-3">
+                <i class="fas fa-info-circle"></i> 
+                Defina os serviços que este candidato pode oferecer. <strong>Os valores são apenas para controle interno</strong> - serão preenchidos manualmente no contrato.
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table-modern" id="tabelaPrecos">
+                    <thead>
+                        <tr>
+                            <th>Nome do Serviço</th>
+                            <th>Descrição</th>
+                            <th>Valor (R$)</th>
+                            <th>Unidade</th>
+                            <th>Ativo</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if servicos %}
+                            {% for servico in servicos %}
+                            <tr id="row-{{ servico.id }}">
+                                <td>
+                                    <input type="hidden" name="servico_id" value="{{ servico.id }}">
+                                    <input type="text" name="servico_nome" value="{{ servico.nome_servico }}" class="form-control-mobile" required>
+                                  </td>
+                                <td>
+                                    <input type="text" name="servico_descricao" value="{{ servico.descricao_servico or '' }}" class="form-control-mobile">
+                                  </td>
+                                <td>
+                                    <input type="number" step="0.01" name="servico_valor" value="{{ "%.2f"|format(servico.valor_unitario) }}" class="form-control-mobile" required>
+                                  </td>
+                                <td>
+                                    <select name="servico_unidade" class="form-control-mobile">
+                                        <option value="unidade" {% if servico.unidade == 'unidade' %}selected{% endif %}>Unidade</option>
+                                        <option value="diária" {% if servico.unidade == 'diária' %}selected{% endif %}>Diária</option>
+                                        <option value="semanal" {% if servico.unidade == 'semanal' %}selected{% endif %}>Semanal</option>
+                                        <option value="mensal" {% if servico.unidade == 'mensal' %}selected{% endif %}>Mensal</option>
+                                        <option value="hora" {% if servico.unidade == 'hora' %}selected{% endif %}>Hora</option>
+                                    </select>
+                                  </td>
+                                <td class="text-center">
+                                    <input type="checkbox" name="servico_ativo" {% if servico.ativo %}checked{% endif %}>
+                                  </td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-sm btn-danger" onclick="removerServico({{ servico.id }})">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                  </td>
+                             </td>
+                            {% endfor %}
+                        {% else %}
+                            <tr id="no-services">
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    <i class="fas fa-info-circle"></i> Nenhum serviço cadastrado
+                                  </td>
+                             </td>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button type="button" class="btn btn-secondary" onclick="adicionarLinha()">
+                    <i class="fas fa-plus"></i> Adicionar Serviço
+                </button>
+                <button type="button" class="btn btn-success" onclick="salvarServicos()">
+                    <i class="fas fa-save"></i> Salvar Alterações
+                </button>
+                <a href="/api/dashboard/" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Voltar
+                </a>
+            </div>
+            
+            <!-- ============================================================ -->
+            <!-- SUGESTÕES DE SERVIÇOS - SUBSTITUÍDAS PELAS NOVAS            -->
+            <!-- ============================================================ -->
+            <div class="card-modern mt-4">
+                <div class="card-header-modern">
+                    <h6 class="mb-0"><i class="fas fa-lightbulb"></i> Sugestões de Serviços</h6>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">Clique nos botões abaixo para adicionar serviços comuns:</p>
+                    <div class="row g-2">
+                        <!-- BANDEIRAÇO / CAMINHADAS -->
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <button class="btn btn-sm btn-outline-primary w-100 mb-2 text-start py-2" 
+                                    onclick="adicionarServicoSugerido('Bandeiraço / Caminhadas', 
+                                    'Distribuir santinhos, adesivos e materiais de campanha. Participar de caminhadas e carreatas. Conversar com eleitores nas ruas, eventos e comunidades. Apresentar proposta do candidato.', 
+                                    800, 'diária')">
+                                <i class="fas fa-flag-checkered"></i> Bandeiraço / Caminhadas
+                            </button>
+                        </div>
+                        
+                        <!-- COORDENADOR BANDEIRAÇO / CAMINHADAS -->
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <button class="btn btn-sm btn-outline-primary w-100 mb-2 text-start py-2" 
+                                    onclick="adicionarServicoSugerido('Coordenador Bandeiraço / Caminhadas', 
+                                    'Coordenação dos cabos eleitorais. Delegar funções. Organizar a agenda dos bandeiraços e caminhadas.', 
+                                    1500, 'mensal')">
+                                <i class="fas fa-users"></i> Coordenador Bandeiraço
+                            </button>
+                        </div>
+                        
+                        <!-- MARKETING DIGITAL -->
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <button class="btn btn-sm btn-outline-primary w-100 mb-2 text-start py-2" 
+                                    onclick="adicionarServicoSugerido('Marketing Digital', 
+                                    'Criar conteúdo de campanha nas redes sociais. Impulsionar conteúdos estratégicos de campanha. Administrar as redes sociais do candidato.', 
+                                    2500, 'mensal')">
+                                <i class="fas fa-chart-line"></i> Marketing Digital
+                            </button>
+                        </div>
+                        
+                        <!-- ADMINISTRATIVO / COMITÊ ELEITORAL -->
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <button class="btn btn-sm btn-outline-primary w-100 mb-2 text-start py-2" 
+                                    onclick="adicionarServicoSugerido('Administrativo / Comitê Eleitoral', 
+                                    'Atividades de secretariado. Finanças. Administração do comitê eleitoral. Recebimento e distribuição de material eleitoral.', 
+                                    1800, 'mensal')">
+                                <i class="fas fa-building"></i> Administrativo
+                            </button>
+                        </div>
+                        
+                        <!-- COORDENADOR DE CAMPANHA / COORDENADOR REGIONAL -->
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <button class="btn btn-sm btn-outline-primary w-100 mb-2 text-start py-2" 
+                                    onclick="adicionarServicoSugerido('Coordenador de Campanha / Regional', 
+                                    'Planejamento estratégico de campanha. Plano geral da campanha. Coordenar cabos eleitorais. Organizar rotina, agenda, eventos.', 
+                                    5000, 'mensal')">
+                                <i class="fas fa-tasks"></i> Coordenador de Campanha
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let linhaCounter = {{ servicos|length if servicos else 0 }};
+let servicosRemover = [];
+
+function adicionarLinha() {
+    linhaCounter++;
+    const novaLinha = `
+        <tr id="nova-${linhaCounter}" class="table-warning">
+            <td>
+                <input type="text" name="novo_servico_nome_${linhaCounter}" class="form-control-mobile" required placeholder="Ex: Coordenador de Campanha">
+            </td>
+            <td>
+                <input type="text" name="novo_servico_descricao_${linhaCounter}" class="form-control-mobile" placeholder="Descrição da função">
+            </td>
+            <td>
+                <input type="number" step="0.01" name="novo_servico_valor_${linhaCounter}" class="form-control-mobile" required placeholder="0,00" value="0">
+            </td>
+            <td>
+                <select name="novo_servico_unidade_${linhaCounter}" class="form-control-mobile">
+                    <option value="diária">Diária</option>
+                    <option value="mensal" selected>Mensal</option>
+                    <option value="semanal">Semanal</option>
+                    <option value="unidade">Unidade</option>
+                    <option value="hora">Hora</option>
+                </select>
+            </td>
+            <td class="text-center">
+                <input type="checkbox" name="novo_servico_ativo_${linhaCounter}" checked>
+            </td>
+            <td class="text-center">
+                <button type="button" class="btn btn-sm btn-danger" onclick="removerNovaLinha(${linhaCounter})">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        </tr>
+    `;
+    
+    const tbody = document.querySelector('#tabelaPrecos tbody');
+    if (document.getElementById('no-services')) {
+        tbody.innerHTML = '';
+    }
+    tbody.insertAdjacentHTML('beforeend', novaLinha);
+}
+
+function adicionarServicoSugerido(nome, descricao, valor, unidade) {
+    linhaCounter++;
+    const novaLinha = `
+        <tr id="nova-${linhaCounter}">
+            <td>
+                <input type="text" name="novo_servico_nome_${linhaCounter}" class="form-control-mobile" required value="${nome}">
+            </td>
+            <td>
+                <input type="text" name="novo_servico_descricao_${linhaCounter}" class="form-control-mobile" value="${descricao}">
+            </td>
+            <td>
+                <input type="number" step="0.01" name="novo_servico_valor_${linhaCounter}" class="form-control-mobile" required value="${valor}">
+            </td>
+            <td>
+                <select name="novo_servico_unidade_${linhaCounter}" class="form-control-mobile">
+                    <option value="unidade" ${unidade === 'unidade' ? 'selected' : ''}>Unidade</option>
+                    <option value="diária" ${unidade === 'diária' ? 'selected' : ''}>Diária</option>
+                    <option value="semanal" ${unidade === 'semanal' ? 'selected' : ''}>Semanal</option>
+                    <option value="mensal" ${unidade === 'mensal' ? 'selected' : ''}>Mensal</option>
+                    <option value="hora" ${unidade === 'hora' ? 'selected' : ''}>Hora</option>
+                </select>
+            </td>
+            <td class="text-center">
+                <input type="checkbox" name="novo_servico_ativo_${linhaCounter}" checked>
+            </td>
+            <td class="text-center">
+                <button type="button" class="btn btn-sm btn-danger" onclick="removerNovaLinha(${linhaCounter})">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        </tr>
+    `;
+    
+    const tbody = document.querySelector('#tabelaPrecos tbody');
+    if (document.getElementById('no-services')) {
+        tbody.innerHTML = '';
+    }
+    tbody.insertAdjacentHTML('beforeend', novaLinha);
+}
+
+function removerServico(servicoId) {
+    if (confirm('⚠️ Remover este serviço permanentemente?')) {
+        servicosRemover.push(servicoId);
+        const row = document.getElementById(`row-${servicoId}`);
+        if (row) {
+            row.style.opacity = '0.5';
+            row.style.backgroundColor = '#f8d7da';
+        }
+        
+        if (!document.getElementById('btnSalvarExclusao')) {
+            const btnContainer = document.querySelector('.d-flex.flex-wrap.gap-2');
+            const btn = document.createElement('button');
+            btn.id = 'btnSalvarExclusao';
+            btn.className = 'btn btn-danger';
+            btn.innerHTML = '<i class="fas fa-check"></i> Confirmar Exclusão';
+            btn.onclick = confirmarExclusao;
+            btnContainer.insertBefore(btn, btnContainer.children[2]);
+        }
+    }
+}
+
+function removerNovaLinha(linhaId) {
+    document.getElementById(`nova-${linhaId}`).remove();
+}
+
+function confirmarExclusao() {
+    if (servicosRemover.length === 0) {
+        alert('Nenhum serviço marcado para exclusão');
+        return;
+    }
+    
+    const btn = document.getElementById('btnSalvarExclusao');
+    btn.innerHTML = '<span class="loading-spinner"></span> Excluindo...';
+    btn.disabled = true;
+    
+    fetch('/api/precos/servicos/remover', {
+        method: 'POST',
+        headers: { 
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ servicos_ids: servicosRemover })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('✅ ' + data.message);
+            servicosRemover.forEach(id => {
+                const row = document.getElementById(`row-${id}`);
+                if (row) row.remove();
+            });
+            servicosRemover = [];
+            if (document.getElementById('btnSalvarExclusao')) {
+                document.getElementById('btnSalvarExclusao').remove();
+            }
+        } else {
+            alert('❌ Erro ao remover serviços: ' + (data.message || 'Tente novamente'));
+            btn.innerHTML = '<i class="fas fa-check"></i> Confirmar Exclusão';
+            btn.disabled = false;
+        }
+    })
+    .catch(error => {
+        console.error('Erro:', error);
+        alert('❌ Erro de conexão: ' + error.message);
+        btn.innerHTML = '<i class="fas fa-check"></i> Confirmar Exclusão';
+        btn.disabled = false;
+    });
+}
+
+function salvarServicos() {
+    const servicosExistentes = [];
+    document.querySelectorAll('#tabelaPrecos tbody tr[id^="row-"]').forEach(row => {
+        const id = row.id.replace('row-', '');
+        servicosExistentes.push({
+            id: parseInt(id),
+            nome: row.querySelector('input[name="servico_nome"]').value,
+            descricao: row.querySelector('input[name="servico_descricao"]').value,
+            valor: parseFloat(row.querySelector('input[name="servico_valor"]').value) || 0,
+            unidade: row.querySelector('select[name="servico_unidade"]').value,
+            ativo: row.querySelector('input[name="servico_ativo"]') ? row.querySelector('input[name="servico_ativo"]').checked : true
+        });
+    });
+    
+    const novosServicos = [];
+    document.querySelectorAll('#tabelaPrecos tbody tr[id^="nova-"]').forEach(row => {
+        const id = row.id.replace('nova-', '');
+        const nomeInput = row.querySelector(`input[name="novo_servico_nome_${id}"]`);
+        if (nomeInput && nomeInput.value.trim()) {
+            novosServicos.push({
+                nome: nomeInput.value,
+                descricao: row.querySelector(`input[name="novo_servico_descricao_${id}"]`)?.value || '',
+                valor: parseFloat(row.querySelector(`input[name="novo_servico_valor_${id}"]`)?.value) || 0,
+                unidade: row.querySelector(`select[name="novo_servico_unidade_${id}"]`)?.value || 'mensal',
+                ativo: row.querySelector(`input[name="novo_servico_ativo_${id}"]`)?.checked || true
+            });
+        }
+    });
+    
+    if (servicosExistentes.length === 0 && novosServicos.length === 0) {
+        alert('❌ Adicione pelo menos um serviço');
+        return;
+    }
+    
+    const btnSalvar = event.target;
+    const originalText = btnSalvar.innerHTML;
+    btnSalvar.innerHTML = '<span class="loading-spinner"></span> Salvando...';
+    btnSalvar.disabled = true;
+    
+    fetch('/api/precos/salvar/{{ candidato.id }}', {
+        method: 'POST',
+        headers: { 
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ 
+            servicos_existentes: servicosExistentes, 
+            novos_servicos: novosServicos 
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('✅ ' + data.message);
+            location.reload();
+        } else {
+            alert('❌ Erro ao salvar: ' + (data.message || 'Tente novamente'));
+        }
+    })
+    .catch(error => {
+        console.error('Erro:', error);
+        alert('❌ Erro de conexão: ' + error.message);
+    })
+    .finally(() => {
+        btnSalvar.innerHTML = originalText;
+        btnSalvar.disabled = false;
+    });
+}
+</script>
+
+<style>
+    .table-modern {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .table-modern th {
+        background: #1a1a2e;
+        color: white;
+        padding: 12px;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-align: center;
+    }
+    .table-modern td {
+        padding: 8px;
+        vertical-align: middle;
+        border-bottom: 1px solid #eee;
+    }
+    .form-control-mobile {
+        width: 100%;
+        padding: 8px 10px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 13px;
+    }
+    .form-control-mobile:focus {
+        border-color: #4361ee;
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(67,97,238,0.1);
+    }
+    .table-warning {
+        background-color: #fff3cd;
+    }
+    .loading-spinner {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(255,255,255,0.3);
+        border-radius: 50%;
+        border-top-color: white;
+        animation: spin 0.8s linear infinite;
+        margin-right: 8px;
+    }
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+    .btn {
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+    .btn-sm {
+        padding: 4px 8px;
+        font-size: 12px;
+    }
+    .btn-outline-primary {
+        border: 1px solid #4361ee;
+        background: white;
+        color: #4361ee;
+    }
+    .btn-outline-primary:hover {
+        background: #4361ee;
+        color: white;
+    }
+    @media (max-width: 768px) {
+        .table-modern th,
+        .table-modern td {
+            font-size: 12px;
+            padding: 6px;
+        }
+        .form-control-mobile {
+            font-size: 12px;
+            padding: 6px 8px;
+        }
+        .btn {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+    }
+</style>
+{% endblock %}

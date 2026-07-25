@@ -1,0 +1,657 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+/* ── Mobile-first ── */
+.fc-hero {
+    background: var(--brand, #1a4731);
+    border-radius: 14px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: flex-start;
+    gap: .85rem;
+}
+.fc-avatar {
+    width: 48px; height: 48px;
+    background: #c9a84c;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: #1a4731;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+.fc-hero h2 { font-size: 1.05rem; color: #fff; margin: 0 0 .2rem; }
+.fc-hero .meta { font-size: .78rem; color: rgba(255,255,255,.65); }
+.fc-hero .meta b { color: #e9c46a; }
+
+.fc-section {
+    background: #fff;
+    border: 1px solid #e2e8e4;
+    border-radius: 12px;
+    padding: 1rem;
+    margin-bottom: .85rem;
+}
+.fc-section-title {
+    font-size: .8rem;
+    font-weight: 700;
+    color: #1a4731;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    margin-bottom: .75rem;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+}
+.fc-section-title i { color: #c9a84c; }
+
+.fc-field { margin-bottom: .65rem; }
+.fc-field label {
+    display: block;
+    font-size: .78rem;
+    font-weight: 600;
+    color: #6b7c72;
+    margin-bottom: .28rem;
+}
+.fc-field label.req::after { content: ' *'; color: #c0392b; }
+.fc-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid #e2e8e4;
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    color: #1c2b22;
+    background: #fff;
+    transition: border-color .2s, box-shadow .2s;
+    -webkit-appearance: none;
+    box-sizing: border-box;
+}
+.fc-input:focus {
+    border-color: #40916c;
+    box-shadow: 0 0 0 3px rgba(64,145,108,.12);
+    outline: none;
+}
+.fc-input::placeholder { color: #b0bdb5; }
+.fc-input[readonly] { background: #f5f7f5; color: #888; }
+
+/* Grupo de input para o valor */
+.input-group {
+    display: flex;
+    align-items: stretch;
+}
+.input-group-text {
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    background: #1a4731;
+    color: #fff;
+    border: none;
+    border-radius: 10px 0 0 10px;
+    font-weight: bold;
+}
+.input-group .fc-input {
+    border-radius: 0 10px 10px 0;
+}
+
+.fc-hint {
+    font-size: .72rem;
+    color: #9caf9f;
+    margin-top: .2rem;
+    line-height: 1.4;
+}
+
+.fc-hint-success {
+    color: #27ae60;
+}
+
+/* Funções */
+.fn-card {
+    border: 1.5px solid #e2e8e4;
+    border-radius: 10px;
+    padding: .75rem 1rem;
+    margin-bottom: .5rem;
+    cursor: pointer;
+    transition: border-color .18s, background .18s;
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    -webkit-tap-highlight-color: transparent;
+}
+.fn-card:hover { background: #f0faf5; border-color: #40916c; }
+.fn-card.selected { background: #ecf7f2; border-color: #1a4731; }
+.fn-check {
+    width: 22px; height: 22px;
+    border: 2px solid #c8d4cc;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    color: transparent;
+    font-size: .65rem;
+    transition: all .18s;
+    margin-top: 1px;
+}
+.fn-card.selected .fn-check {
+    background: #1a4731;
+    border-color: #1a4731;
+    color: #fff;
+}
+.fn-name { font-weight: 700; font-size: .9rem; color: #1c2b22; }
+.fn-desc { font-size: .75rem; color: #6b7c72; margin-top: 2px; line-height: 1.4; }
+
+/* Total bar */
+.fc-total {
+    background: #1a4731;
+    border-radius: 12px;
+    padding: .9rem 1.1rem;
+    margin: .75rem 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+.fc-total .label { font-size: .75rem; color: rgba(255,255,255,.65); }
+.fc-total .funcs { font-size: .85rem; color: #e9c46a; font-weight: 600; }
+
+.btn-gerar {
+    background: #c9a84c;
+    color: #1a4731;
+    border: none;
+    border-radius: 10px;
+    padding: .7rem 1.4rem;
+    font-size: .95rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all .2s;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+}
+.btn-gerar:disabled { opacity: .45; cursor: not-allowed; }
+.btn-gerar:not(:disabled):hover { background: #e9c46a; transform: translateY(-1px); }
+
+select.fc-input {
+    cursor: pointer;
+    background: #fff;
+}
+
+@media (max-width: 575px) {
+    .fc-section { padding: .85rem; }
+    .fc-input { font-size: 16px; }
+    .input-group-text { padding: 10px 10px; }
+}
+</style>
+
+<!-- Hero candidato -->
+<div class="fc-hero">
+    <div class="fc-avatar"><i class="fas fa-user-tie"></i></div>
+    <div>
+        <h2>{{ candidato.nome_urna }}</h2>
+        <div class="meta">
+            <b>{{ candidato.cargo }}</b> · {{ candidato.partido }}
+            {% if candidato.numero_candidato %} · Nº {{ candidato.numero_candidato }}{% endif %}
+            <br>{{ candidato.municipio }}/{{ candidato.uf }}
+        </div>
+    </div>
+</div>
+
+<form id="formContrato" action="/contrato/gerar/{{ token }}" method="post" novalidate>
+
+    <!-- ══ DADOS PESSOAIS ══ -->
+    <div class="fc-section">
+        <div class="fc-section-title"><i class="fas fa-user"></i> Dados Pessoais</div>
+
+        <div class="fc-field">
+            <label class="req">Nome Completo</label>
+            <input type="text" name="pessoa_nome" class="fc-input"
+                   placeholder="Digite seu nome completo" required autocomplete="name">
+            <div class="fc-hint">💡 Exemplo: Maria da Silva Santos</div>
+        </div>
+
+        <div class="row g-2">
+            <div class="col-12 col-sm-6">
+                <div class="fc-field">
+                    <label class="req">CPF</label>
+                    <input type="text" name="pessoa_cpf" id="cpfInput" class="fc-input"
+                           placeholder="000.000.000-00" inputmode="numeric" required maxlength="14">
+                    <div class="fc-hint" id="cpfFeedback"></div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6">
+                <div class="fc-field">
+                    <label class="req">Data de Nascimento</label>
+                    <input type="text" name="pessoa_data_nascimento" id="nascInput" class="fc-input"
+                           placeholder="DD/MM/AAAA" inputmode="numeric" required maxlength="10">
+                    <div class="fc-hint">💡 Exemplo: 15/08/1980</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-2">
+            <div class="col-12 col-sm-6">
+                <div class="fc-field">
+                    <label>Telefone / WhatsApp</label>
+                    <input type="text" name="pessoa_telefone" id="telInput" class="fc-input"
+                           placeholder="(00) 00000-0000" inputmode="numeric" maxlength="15">
+                    <div class="fc-hint">💡 Exemplo: (47) 91234-5678</div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6">
+                <div class="fc-field">
+                    <label>Chave Pix</label>
+                    <input type="text" name="pessoa_chave_pix" class="fc-input"
+                           placeholder="CPF, e-mail, telefone ou chave aleatória">
+                    <div class="fc-hint">💡 Exemplo: CPF 123.456.789-00 ou email@exemplo.com</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ ENDEREÇO ══ -->
+    <div class="fc-section">
+        <div class="fc-section-title"><i class="fas fa-map-marker-alt"></i> Endereço</div>
+
+        <div class="fc-field">
+            <label>CEP (opcional - preencha para busca automática)</label>
+            <input type="text" name="pessoa_cep" id="cepInput" class="fc-input"
+                   placeholder="00000-000" inputmode="numeric" maxlength="9">
+            <div class="fc-hint" id="cepFeedback"></div>
+        </div>
+
+        <div class="fc-field">
+            <label>Logradouro (Rua, Avenida...)</label>
+            <input type="text" name="pessoa_endereco" id="logInput" class="fc-input"
+                   placeholder="Ex: Rua das Flores">
+        </div>
+
+        <div class="row g-2">
+            <div class="col-4">
+                <div class="fc-field">
+                    <label>Número</label>
+                    <input type="text" name="pessoa_numero" class="fc-input" placeholder="100">
+                </div>
+            </div>
+            <div class="col-8">
+                <div class="fc-field">
+                    <label>Bairro</label>
+                    <input type="text" name="pessoa_bairro" id="bairroInput" class="fc-input" placeholder="Centro">
+                </div>
+            </div>
+        </div>
+
+        <div class="fc-field">
+            <label>Cidade</label>
+            <input type="text" name="pessoa_cidade" id="cidadeInput" class="fc-input"
+                   value="{{ candidato.municipio }}">
+        </div>
+    </div>
+
+    <!-- ══ DADOS BANCÁRIOS ══ -->
+    <div class="fc-section">
+        <div class="fc-section-title"><i class="fas fa-university"></i> Dados Bancários <span style="font-weight:400;color:#9caf9f;">(opcional - para receber pagamento)</span></div>
+
+        <div class="row g-2">
+            <div class="col-12 col-sm-4">
+                <div class="fc-field">
+                    <label>Banco (código)</label>
+                    <input type="text" name="pessoa_banco" class="fc-input" placeholder="Ex: 001 (Banco do Brasil)">
+                </div>
+            </div>
+            <div class="col-12 col-sm-4">
+                <div class="fc-field">
+                    <label>Agência</label>
+                    <input type="text" name="pessoa_agencia" class="fc-input" placeholder="0000">
+                </div>
+            </div>
+            <div class="col-12 col-sm-4">
+                <div class="fc-field">
+                    <label>Conta</label>
+                    <input type="text" name="pessoa_conta" class="fc-input" placeholder="00000-0">
+                </div>
+            </div>
+        </div>
+        <div class="fc-hint">💡 Se você não informar os dados bancários, o pagamento pode ser combinado com o candidato</div>
+    </div>
+
+    <!-- ══ DADOS DO CONTRATO ══ -->
+    <div class="fc-section">
+        <div class="fc-section-title"><i class="fas fa-calendar-alt"></i> Dados do Contrato</div>
+        <div class="fc-hint" style="margin-bottom: 12px;">⚠️ <strong>Importante:</strong> Você pode deixar em branco para preencher à caneta depois, ou preencher agora com as informações combinadas.</div>
+
+        <div class="row g-2">
+            <div class="col-12 col-sm-6">
+                <div class="fc-field">
+                    <label>Data de Início</label>
+                    <input type="text" name="contrato_data_inicio" id="dtIniInput" class="fc-input"
+                           placeholder="DD/MM/AAAA" inputmode="numeric" maxlength="10">
+                    <div class="fc-hint">💡 Exemplo: 01/05/2026 - quando você começa a trabalhar</div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6">
+                <div class="fc-field">
+                    <label>Data de Fim</label>
+                    <input type="text" name="contrato_data_fim" id="dtFimInput" class="fc-input"
+                           placeholder="DD/MM/AAAA" inputmode="numeric" maxlength="10">
+                    <div class="fc-hint">💡 Exemplo: 30/06/2026 - último dia de trabalho</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="fc-field">
+            <label>Local de Trabalho</label>
+            <input type="text" name="contrato_local" id="localInput" class="fc-input"
+                   placeholder="Ex: Comitê eleitoral — Rua das Flores, 100"
+                   list="locaisSugeridos">
+            <datalist id="locaisSugeridos">
+                <option value="Comitê eleitoral central">
+                <option value="Comitê regional / Zona eleitoral">
+                <option value="Rua (campanha de rua / bandeiraço)">
+                <option value="Eventos e caminhadas">
+                <option value="Home office / Trabalho remoto">
+                <option value="A combinar com o candidato">
+            </datalist>
+            <div class="fc-hint">💡 Clique na setinha para ver exemplos comuns</div>
+        </div>
+
+        <div class="fc-field">
+            <label>Horário de Trabalho</label>
+            <select name="contrato_horario_preset" id="horarioPreset" class="fc-input" style="margin-bottom: 8px;">
+                <option value="">-- Selecione um horário comum (opcional) --</option>
+                <option value="das 08h00 às 11h30 e das 13h30 às 18h00">📅 Comercial: 08h às 11:30 e 13:30 às 18h</option>
+                <option value="das 09h00 às 12h00 e das 14h00 às 18h00">📅 Comercial: 09h às 12h e 14h às 18h</option>
+                <option value="das 08h00 às 14h00">⏰ Meio período manhã: 08h às 14h</option>
+                <option value="das 14h00 às 20h00">⏰ Meio período tarde: 14h às 20h</option>
+                <option value="das 08h00 às 18h00 com 1h de intervalo">📅 Integral: 08h às 18h</option>
+                <option value="A combinar com o candidato">🤝 A combinar com o candidato</option>
+            </select>
+            <input type="text" name="contrato_horario" id="horarioInput" class="fc-input" 
+                   placeholder="Ou digite o horário personalizado" style="margin-top: 8px;">
+            <div class="fc-hint">
+                💡 <strong>Dica:</strong> Selecione uma opção acima ou digite seu horário.<br>
+                Exemplo: <em>das 14h às 20h, de segunda a sábado</em>
+            </div>
+        </div>
+
+        <div class="fc-field">
+            <label>Valor do Contrato</label>
+            <div class="input-group">
+                <span class="input-group-text">R$</span>
+                <input type="text" name="contrato_valor" id="valorInput" class="fc-input" 
+                       placeholder="Ex: 1.500,00" inputmode="numeric">
+            </div>
+            <div class="fc-hint">
+                💡 <strong>Exemplo:</strong> digite <strong>1500,00</strong> ou <strong>1.500,00</strong><br>
+                Se não preencher, ficará em branco para completar à caneta
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ FUNÇÕES ══ -->
+    <div class="fc-section">
+        <div class="fc-section-title"><i class="fas fa-briefcase"></i> Função que irá Desempenhar</div>
+        <div class="fc-hint" style="margin-bottom: 12px;">✅ Selecione uma ou mais funções que você vai fazer na campanha:</div>
+
+        {% if servicos_disponiveis %}
+            {% for s in servicos_disponiveis %}
+            <div class="fn-card" id="fncard_{{ s.id }}"
+                 onclick="toggleFuncao({{ s.id }}, '{{ s.nome_servico | replace("'", "\\'") }}')">
+                <div class="fn-check" id="fncheck_{{ s.id }}">
+                    <i class="fas fa-check"></i>
+                </div>
+                <div>
+                    <div class="fn-name">{{ s.nome_servico }}</div>
+                    {% if s.descricao_servico %}
+                    <div class="fn-desc">{{ s.descricao_servico }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="fc-hint" style="color:#c0392b;">
+                <i class="fas fa-exclamation-triangle"></i>
+                Nenhuma função cadastrada para este candidato. Contate o responsável.
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Selecionados + Botão -->
+    <div class="fc-total">
+        <div>
+            <div class="label">Funções selecionadas</div>
+            <div class="funcs" id="funcLabel">Nenhuma</div>
+        </div>
+        <button type="button" class="btn-gerar" id="btnGerar" onclick="submitForm()" disabled>
+            <i class="fas fa-file-pdf"></i> Gerar Contrato PDF
+        </button>
+    </div>
+
+    <input type="hidden" name="itens_selecionados" id="itensSelecionados">
+</form>
+
+<script>
+(function() {
+    // ── Máscaras ─────────────────────────────────────────────────────────────
+    function mascara(input, fn) {
+        if (!input) return;
+        input.addEventListener('input', function() {
+            let p = this.selectionStart, a = this.value;
+            this.value = fn(this.value);
+            let d = this.value.length - a.length;
+            try { this.setSelectionRange(p+d, p+d); } catch(e) {}
+        });
+    }
+    
+    function fCPF(v) {
+        v = v.replace(/\D/g,'').slice(0,11);
+        v = v.replace(/(\d{3})(\d)/,'$1.$2');
+        v = v.replace(/(\d{3})(\d)/,'$1.$2');
+        v = v.replace(/(\d{3})(\d{1,2})$/,'$1-$2');
+        return v;
+    }
+    
+    function fTel(v) {
+        v = v.replace(/\D/g,'').slice(0,11);
+        if (v.length<=10) v = v.replace(/^(\d{2})(\d{4})(\d{0,4})$/,'($1) $2-$3');
+        else v = v.replace(/^(\d{2})(\d{5})(\d{0,4})$/,'($1) $2-$3');
+        return v.replace(/-$/,'');
+    }
+    
+    function fCEP(v) {
+        v = v.replace(/\D/g,'').slice(0,8);
+        return v.replace(/(\d{5})(\d)/,'$1-$2');
+    }
+    
+    function fData(v) {
+        v = v.replace(/\D/g,'').slice(0,8);
+        v = v.replace(/(\d{2})(\d)/,'$1/$2');
+        v = v.replace(/(\d{2})(\d)/,'$1/$2');
+        return v;
+    }
+    
+    function fValor(v) {
+        // Remove tudo que não for número
+        let numeros = v.replace(/\D/g, '');
+        if (numeros === '') return '';
+        
+        // Converte para centavos
+        let valor = (parseInt(numeros) / 100).toFixed(2);
+        let partes = valor.split('.');
+        let reais = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        let centavos = partes[1];
+        
+        return reais + ',' + centavos;
+    }
+    
+    mascara(document.getElementById('cpfInput'), fCPF);
+    mascara(document.getElementById('telInput'), fTel);
+    mascara(document.getElementById('cepInput'), fCEP);
+    mascara(document.getElementById('nascInput'), fData);
+    mascara(document.getElementById('dtIniInput'), fData);
+    mascara(document.getElementById('dtFimInput'), fData);
+    mascara(document.getElementById('valorInput'), fValor);
+
+    // ── Sincronizar horário pré-definido com campo manual ──────────────────
+    const horarioPreset = document.getElementById('horarioPreset');
+    const horarioInput = document.getElementById('horarioInput');
+
+    horarioPreset.addEventListener('change', function() {
+        if (this.value) {
+            horarioInput.value = this.value;
+        }
+    });
+
+    horarioInput.addEventListener('focus', function() {
+        horarioPreset.value = '';
+    });
+
+    // ── Validação de data com feedback ──────────────────────────────────────
+    function validarDataInput(input, nomeCampo) {
+        input.addEventListener('blur', function() {
+            let valor = this.value;
+            if (valor && !/^\d{2}\/\d{2}\/\d{4}$/.test(valor)) {
+                alert(`⚠️ Data de ${nomeCampo} deve estar no formato DD/MM/AAAA.\nExemplo: 15/10/2024`);
+                this.focus();
+            }
+        });
+    }
+    
+    validarDataInput(document.getElementById('dtIniInput'), 'início');
+    validarDataInput(document.getElementById('dtFimInput'), 'fim');
+
+    // ── Validação CPF ─────────────────────────────────────────────────────────
+    function validaCPF(cpf) {
+        cpf = cpf.replace(/\D/g,'');
+        if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
+        let s=0, r;
+        for(let i=0;i<9;i++) s+=+cpf[i]*(10-i);
+        r=(s*10)%11; if(r===10||r===11) r=0;
+        if(r!==+cpf[9]) return false;
+        s=0;
+        for(let i=0;i<10;i++) s+=+cpf[i]*(11-i);
+        r=(s*10)%11; if(r===10||r===11) r=0;
+        return r===+cpf[10];
+    }
+    
+    document.getElementById('cpfInput').addEventListener('blur', function() {
+        let fb = document.getElementById('cpfFeedback');
+        let digits = this.value.replace(/\D/g,'');
+        if (digits.length === 11) {
+            if (validaCPF(digits)) {
+                fb.innerHTML = '✅ CPF válido';
+                fb.className = 'fc-hint fc-hint-success';
+                this.style.borderColor = '#27ae60';
+            } else {
+                fb.innerHTML = '❌ CPF inválido — verifique os números';
+                fb.className = 'fc-hint';
+                fb.style.color = '#c0392b';
+                this.style.borderColor = '#c0392b';
+            }
+        } else {
+            fb.innerHTML = '';
+            this.style.borderColor = '';
+        }
+    });
+
+    // ── Busca CEP ─────────────────────────────────────────────────────────────
+    document.getElementById('cepInput').addEventListener('blur', function() {
+        let cep = this.value.replace(/\D/g,'');
+        let fb  = document.getElementById('cepFeedback');
+        if (cep.length === 8) {
+            fb.innerHTML = '🔍 Buscando endereço...';
+            fb.style.color = '#9caf9f';
+            fetch(`https://viacep.com.br/ws/${cep}/json/`)
+                .then(r => r.json())
+                .then(d => {
+                    if (!d.erro) {
+                        document.getElementById('logInput').value    = d.logradouro || '';
+                        document.getElementById('bairroInput').value = d.bairro     || '';
+                        document.getElementById('cidadeInput').value = d.localidade || '';
+                        fb.innerHTML = '✅ Endereço preenchido automaticamente!';
+                        fb.style.color = '#27ae60';
+                    } else {
+                        fb.innerHTML = '⚠️ CEP não encontrado. Você pode preencher o endereço manualmente.';
+                        fb.style.color = '#c0392b';
+                    }
+                }).catch(() => { 
+                    fb.innerHTML = ''; 
+                });
+        }
+    });
+
+    // ── Funções / Serviços ────────────────────────────────────────────────────
+    let selecionados = {};
+
+    window.toggleFuncao = function(id, nome) {
+        let card  = document.getElementById('fncard_' + id);
+        let check = document.getElementById('fncheck_' + id);
+        if (selecionados[id]) {
+            delete selecionados[id];
+            card.classList.remove('selected');
+        } else {
+            selecionados[id] = nome;
+            card.classList.add('selected');
+        }
+        atualizar();
+    };
+
+    function atualizar() {
+        let ids   = Object.keys(selecionados);
+        let label = document.getElementById('funcLabel');
+        let btn   = document.getElementById('btnGerar');
+        if (ids.length === 0) {
+            label.textContent = 'Nenhuma função selecionada';
+            btn.disabled = true;
+        } else {
+            label.innerHTML = Object.values(selecionados).join(' · ');
+            btn.disabled = false;
+        }
+        let itens = ids.map(id => ({
+            servico_preco_id: parseInt(id),
+            nome: selecionados[id]
+        }));
+        document.getElementById('itensSelecionados').value = JSON.stringify(itens);
+    }
+
+    // ── Submit com validações amigáveis ───────────────────────────────────────
+    window.submitForm = function() {
+        // Validações
+        let nome = document.querySelector('[name="pessoa_nome"]').value.trim();
+        if (!nome) { 
+            alert('❌ Por favor, informe seu nome completo.\nExemplo: Maria da Silva Santos');
+            document.querySelector('[name="pessoa_nome"]').focus();
+            return; 
+        }
+
+        let cpf = document.getElementById('cpfInput').value.replace(/\D/g,'');
+        if (!validaCPF(cpf)) { 
+            alert('❌ CPF inválido.\nVerifique os números e tente novamente.\nExemplo: 123.456.789-00');
+            document.getElementById('cpfInput').focus();
+            return; 
+        }
+
+        let nasc = document.getElementById('nascInput').value.replace(/\D/g,'');
+        if (nasc.length < 8) { 
+            alert('❌ Informe a data de nascimento no formato DD/MM/AAAA.\nExemplo: 15/08/1980');
+            document.getElementById('nascInput').focus();
+            return; 
+        }
+
+        if (Object.keys(selecionados).length === 0) {
+            alert('❌ Selecione pelo menos uma função para trabalhar na campanha.\nClique no card da função que você vai desempenhar.');
+            return;
+        }
+
+        // Feedback visual
+        let btn = document.getElementById('btnGerar');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando PDF... Aguarde';
+
+        document.getElementById('formContrato').submit();
+    };
+
+    atualizar();
+})();
+</script>
+{% endblock %}

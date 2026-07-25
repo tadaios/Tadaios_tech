@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="animate-fade-in">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card-modern text-center">
+                <div class="card-body p-4 p-md-5">
+                    <!-- Ícone de alerta -->
+                    <div class="mb-4">
+                        <div class="bg-warning bg-opacity-10 rounded-circle p-4 d-inline-block">
+                            <i class="fas fa-exclamation-triangle fa-4x text-warning"></i>
+                        </div>
+                    </div>
+                    
+                    <!-- Título do erro -->
+                    <h3 class="fw-bold text-warning mb-3">Campanha Encerrada</h3>
+                    
+                    <!-- Mensagem de erro -->
+                    <div class="alert alert-warning border-0 bg-light rounded-3 p-3 mb-4">
+                        <i class="fas fa-info-circle"></i> {{ erro }}
+                    </div>
+                    
+                    <!-- Informações da campanha (se disponível) -->
+                    {% if candidato %}
+                    <div class="bg-light rounded-3 p-3 mb-4 text-start">
+                        <h6 class="fw-bold mb-2"><i class="fas fa-user-tie text-primary"></i> Informações da Campanha</h6>
+                        <div class="row g-2 small">
+                            <div class="col-12">
+                                <strong>Candidato:</strong> {{ candidato.nome_urna }}
+                            </div>
+                            <div class="col-12">
+                                <strong>Cargo:</strong> {{ candidato.cargo }} - {{ candidato.partido }}
+                            </div>
+                            <div class="col-12">
+                                <strong>Período da Campanha:</strong>
+                                <br>{{ candidato.data_inicio_campanha.strftime('%d/%m/%Y') if candidato.data_inicio_campanha else 'Data não informada' }} 
+                                até 
+                                {{ candidato.data_fim_campanha.strftime('%d/%m/%Y') if candidato.data_fim_campanha else 'Data não informada' }}
+                            </div>
+                            <div class="col-12 mt-2">
+                                <span class="badge bg-secondary">Campanha {{ 'finalizada' if hoje > candidato.data_fim_campanha else 'não iniciada' }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Botões de ação -->
+                    <div class="d-grid gap-2">
+                        <a href="/" class="btn btn-primary btn-modern">
+                            <i class="fas fa-home"></i> Voltar para Página Inicial
+                        </a>
+                        {% if candidato %}
+                        <button onclick="window.history.back()" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left"></i> Voltar para Página Anterior
+                        </button>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Contato (opcional) -->
+                    <div class="mt-4 pt-3 border-top">
+                        <p class="text-muted small mb-0">
+                            <i class="fas fa-envelope"></i> Em caso de dúvidas, entre em contato com a coordenação da campanha.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-opacity-10 {
+        opacity: 0.1;
+    }
+    .bg-warning.bg-opacity-10 {
+        background-color: rgba(255, 193, 7, 0.1) !important;
+    }
+</style>
+{% endblock %}

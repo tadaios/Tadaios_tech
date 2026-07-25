@@ -1,0 +1,38 @@
+cd /d C:\Users\PICHAU\Desktop\sistema-contratos-eleitorais
+
+docker-compose down -v
+
+docker rmi sistema-contratos-eleitorais-backend sistema-contratos-eleitorais-telegram_bot 2>nul
+
+docker builder prune -a -f
+
+docker-compose build --no-cache
+
+docker-compose up -d
+
+
+
+reseta o DB e reconstrói
+
+
+cd /d C:\Users\PICHAU\Desktop\sistema-contratos-eleitorais
+
+# 1. Parar os containers (mantém volumes)
+docker-compose down
+
+# 2. Remover apenas o volume do PostgreSQL (apaga os dados)
+docker volume rm sistema-contratos-eleitorais_postgres_data
+
+# 3. Subir os containers novamente (banco será recriado vazio)
+docker-compose up -d
+
+
+
+
+Rebuild completo (se quiser recriar tudo)
+
+# Para com volumes (NÃO perde dados do banco)
+docker-compose down
+
+# Sobe com rebuild
+docker-compose up -d --build

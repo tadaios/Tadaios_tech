@@ -11,6 +11,35 @@ from io import StringIO
 
 router = APIRouter(prefix="/relatorios", tags=["Relatórios"])
 
+
+def parse_valor_manual(valor) -> float:
+    """
+    Converte o valor manual do contrato (texto no formato 'R$ 1.500,00')
+    para float. Retorna 0.0 se vazio, None ou inválido.
+
+    valor_manual é salvo como STRING formatada em contratos.py
+    (_formatar_valor_monetario), então nunca use float(c.valor_manual)
+    diretamente — vai estourar ValueError em qualquer valor preenchido.
+    """
+    if valor is None:
+        return 0.0
+    if isinstance(valor, (int, float)):
+        return float(valor)
+
+    v = str(valor).strip()
+    if not v:
+        return 0.0
+
+    v = v.replace("R$", "").strip()
+    # Remove separador de milhar (.) e troca decimal (,) por (.)
+    v = v.replace(".", "").replace(",", ".")
+
+    try:
+        return float(v)
+    except (ValueError, TypeError):
+        return 0.0
+
+
 @router.get("/tse/{candidato_id}")
 def relatorio_tse(
     candidato_id: int, 
@@ -62,18 +91,24 @@ def relatorio_tse(
                     "valor_total": float(item.valor_total)
                 })
         
+        valor_contrato = parse_valor_manual(c.valor_manual)
+
         despesas_detalhadas.append({
             "cpf_cnpj_prestador": pessoa.cpf if pessoa else "N/A",
             "nome_prestador": pessoa.nome_completo if pessoa else "N/A",
             "endereco_prestador": pessoa.endereco if pessoa else "N/A",
             "servicos": servicos_lista,
             "data_emissao": c.created_at.strftime("%Y-%m-%d"),
-            "valor_total": float(c.valor_total_contrato),
+            "valor_total": valor_contrato,
             "forma_pagamento": c.forma_pagamento,
             "numero_contrato": c.id
         })
     
     # Resumo por tipo de serviço
+    # Obs: quantidade/valor_unitario dos itens ficam zerados (o valor é
+    # digitado apenas no contrato, não por serviço), então aqui só
+    # somamos a quantidade de vezes que cada serviço aparece; o valor
+    # financeiro por serviço não é rastreável nesse modelo de dados.
     servicos_resumo = {}
     for d in despesas_detalhadas:
         for s in d["servicos"]:
@@ -88,6 +123,8 @@ def relatorio_tse(
             servicos_resumo[nome]["valor_total"] += s["valor_total"]
             servicos_resumo[nome]["numero_contratos"] += 1
     
+    total_despesas = sum(d["valor_total"] for d in despesas_detalhadas)
+
     relatorio = {
         "cabecalho": {
             "data_geracao": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -116,10 +153,10 @@ def relatorio_tse(
             for k, v in servicos_resumo.items()
         ],
         "resumo_financeiro": {
-            "total_despesas": sum(d["valor_total"] for d in despesas_detalhadas),
+            "total_despesas": total_despesas,
             "total_contratos": len(contratos),
             "total_prestadores": len(set(d["cpf_cnpj_prestador"] for d in despesas_detalhadas)),
-            "media_por_contrato": sum(d["valor_total"] for d in despesas_detalhadas) / len(contratos) if contratos else 0
+            "media_por_contrato": total_despesas / len(contratos) if contratos else 0
         }
     }
     
@@ -162,7 +199,7 @@ def relatorio_prestadores(
                 }
             
             prestadores[pessoa.cpf]["total_contratos"] += 1
-            prestadores[pessoa.cpf]["total_valor"] += float(c.valor_total_contrato)
+            prestadores[pessoa.cpf]["total_valor"] += parse_valor_manual(c.valor_manual)
             
             for item in c.itens:
                 servico = db.query(models.ServicoPreco).filter(models.ServicoPreco.id == item.servico_preco_id).first()
@@ -215,8 +252,11 @@ def exportar_csv(
         'Forma Pagamento', 'Status'
     ])
     
+    total_geral = 0.0
     for c in contratos:
         pessoa = db.query(models.Pessoa).filter(models.Pessoa.id == c.pessoa_id).first()
+        valor_contrato = parse_valor_manual(c.valor_manual)
+        total_geral += valor_contrato
         
         for item in c.itens:
             servico = db.query(models.ServicoPreco).filter(models.ServicoPreco.id == item.servico_preco_id).first()
@@ -229,7 +269,7 @@ def exportar_csv(
                 servico.nome_servico if servico else 'N/A',
                 str(item.quantidade).replace('.', ','),
                 f"R$ {float(item.valor_unitario):.2f}".replace('.', ','),
-                f"R$ {float(item.valor_total):.2f}".replace('.', ','),
+                f"R$ {valor_contrato:.2f}".replace('.', ','),
                 c.forma_pagamento,
                 c.status
             ])
@@ -237,7 +277,7 @@ def exportar_csv(
     writer.writerow([])
     writer.writerow([
         'TOTAL GERAL', '', '', '', '', '', '',
-        f"R$ {sum(c.valor_total_contrato for c in contratos):.2f}".replace('.', ',')
+        f"R$ {total_geral:.2f}".replace('.', ',')
     ])
     
     return Response(
@@ -251,32 +291,45 @@ def relatorio_dashboard(db: Session = Depends(get_db)):
     """Relatório resumo para dashboard"""
     
     # Contratos por mês (últimos 12 meses)
+    # valor_manual é texto ("R$ 1.500,00"), então não dá pra usar
+    # func.sum() no banco — precisa agregar em Python.
     hoje = datetime.now().date()
     um_ano_atras = hoje - timedelta(days=365)
-    
-    contratos_por_mes = db.query(
-        func.date_trunc('month', models.Contrato.created_at).label("mes"),
-        func.count(models.Contrato.id).label("total_contratos"),
-        func.sum(models.Contrato.valor_total_contrato).label("total_valor")
-    ).filter(
+
+    contratos_recentes = db.query(models.Contrato).filter(
         models.Contrato.created_at >= um_ano_atras
-    ).group_by(
-        func.date_trunc('month', models.Contrato.created_at)
-    ).order_by(
-        "mes"
     ).all()
-    
-    # Top 5 candidatos
-    top_candidatos = db.query(
-        models.Candidato.nome_urna,
-        func.sum(models.Contrato.valor_total_contrato).label("total_gasto")
-    ).join(
-        models.Contrato, models.Candidato.id == models.Contrato.candidato_id
-    ).group_by(
-        models.Candidato.id
-    ).order_by(
-        func.sum(models.Contrato.valor_total_contrato).desc()
-    ).limit(5).all()
+
+    agregados_mes = {}
+    for c in contratos_recentes:
+        chave = c.created_at.strftime("%Y-%m")
+        if chave not in agregados_mes:
+            agregados_mes[chave] = {"total_contratos": 0, "total_valor": 0.0}
+        agregados_mes[chave]["total_contratos"] += 1
+        agregados_mes[chave]["total_valor"] += parse_valor_manual(c.valor_manual)
+
+    contratos_por_mes = [
+        {"mes": mes, "total_contratos": v["total_contratos"], "total_valor": v["total_valor"]}
+        for mes, v in sorted(agregados_mes.items())
+    ]
+
+    # Top 5 candidatos por total gasto (também agregado em Python
+    # pelo mesmo motivo — valor_manual não é numérico no banco)
+    todos_contratos = db.query(models.Contrato).all()
+    gasto_por_candidato = {}
+    for c in todos_contratos:
+        gasto_por_candidato[c.candidato_id] = gasto_por_candidato.get(c.candidato_id, 0.0) + parse_valor_manual(c.valor_manual)
+
+    candidatos_ids = sorted(gasto_por_candidato, key=gasto_por_candidato.get, reverse=True)[:5]
+    candidatos_map = {
+        cand.id: cand.nome_urna
+        for cand in db.query(models.Candidato).filter(models.Candidato.id.in_(candidatos_ids)).all()
+    } if candidatos_ids else {}
+
+    top_candidatos = [
+        {"candidato": candidatos_map.get(cid, "N/A"), "total_gasto": gasto_por_candidato[cid]}
+        for cid in candidatos_ids
+    ]
     
     # Status dos contratos
     status_contratos = db.query(
@@ -287,18 +340,8 @@ def relatorio_dashboard(db: Session = Depends(get_db)):
     ).all()
     
     return {
-        "contratos_por_mes": [
-            {
-                "mes": m[0].strftime("%Y-%m") if m[0] else None,
-                "total_contratos": m[1],
-                "total_valor": float(m[2] or 0)
-            }
-            for m in contratos_por_mes
-        ],
-        "top_candidatos": [
-            {"candidato": c[0], "total_gasto": float(c[1] or 0)}
-            for c in top_candidatos
-        ],
+        "contratos_por_mes": contratos_por_mes,
+        "top_candidatos": top_candidatos,
         "status_contratos": [
             {"status": s[0] or "pendente", "total": s[1]}
             for s in status_contratos
